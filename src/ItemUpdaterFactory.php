@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace GildedRose;
 
+use InvalidArgumentException;
+
 /**
  * Chooses the {@see ItemUpdater} matching an item.
  */
@@ -28,8 +30,8 @@ final class ItemUpdaterFactory
 
     public function __construct()
     {
-        $this->defaultUpdater = new NormalItemUpdater();
-        $this->conjuredUpdater = new ConjuredItemUpdater();
+        $this->defaultUpdater = new DegradingItemUpdater(1);
+        $this->conjuredUpdater = new DegradingItemUpdater(2);
         $this->updatersByName = [
             self::AGED_BRIE => new AgedBrieUpdater(),
             self::SULFURAS => new SulfurasUpdater(),
@@ -37,8 +39,12 @@ final class ItemUpdaterFactory
         ];
     }
 
-    public function updaterFor(Item $item): ItemUpdater
+    public function updaterFor(?Item $item): ItemUpdater
     {
+        if ($item === null) {
+            throw new InvalidArgumentException('item must not be null');
+        }
+
         $updater = $this->updatersByName[$item->name] ?? null;
         if ($updater !== null) {
             return $updater;

@@ -1,148 +1,81 @@
-# GildedRose Kata - PHP Version
+# Gilded Rose — PHP
 
-See the [top level readme](../README.md) for general information about this exercise. This is the PHP version of the
-GildedRose Kata.
+Transposition PHP de la correction Java du kata Gilded Rose.
+Le comportement est protégé par des tests de caractérisation et un golden
+master, puis le code est découpé en objets responsables d'un seul type d'item.
 
 ## Installation
 
-The kata uses:
-
-- [8.0+](https://www.php.net/downloads.php)
-- [Composer](https://getcomposer.org)
-
-Recommended:
-
-- [Git](https://git-scm.com/downloads)
-
-See [GitHub cloning a repository](https://help.github.com/en/articles/cloning-a-repository) for details on how to
-create a local copy of this project on your computer.
-
 ```sh
-git clone git@github.com:emilybache/GildedRose-Refactoring-Kata.git
-```
-
-or
-
-```shell script
-git clone https://github.com/emilybache/GildedRose-Refactoring-Kata.git
-```
-
-Install all the dependencies using composer
-
-```shell script
-cd ./GildedRose-Refactoring-Kata/php
 composer install
 ```
 
-## Dependencies
+Le projet fonctionne avec PHP 8.0 ou plus récent.
 
-The project uses composer to install:
+## Lancer les tests
 
-- [PHPUnit](https://phpunit.de/)
-- [ApprovalTests.PHP](https://github.com/approvals/ApprovalTests.php)
-- [PHPStan](https://github.com/phpstan/phpstan)
-- [Easy Coding Standard (ECS)](https://github.com/symplify/easy-coding-standard)
-
-## Folders
-
-- `src` - contains the two classes:
-    - `Item.php` - this class should not be changed
-    - `GildedRose.php` - this class needs to be refactored, and the new feature added
-- `tests` - contains the tests
-    - `GildedRoseTest.php` - starter test.
-        - Tip: ApprovalTests has been included as a dev dependency, see the PHP version of
-          the [Theatrical Players Refactoring Kata](https://github.com/emilybache/Theatrical-Players-Refactoring-Kata/)
-          for an example
-- `Fixture`
-    - `texttest_fixture.php` this could be used by an ApprovalTests, or run from the command line
-
-## Fixture
-
-To run the fixture from the php directory:
-
-```shell
-php .\fixtures\texttest_fixture.php 10
-```
-
-Change **10** to the required days.
-
-## Testing
-
-PHPUnit is configured for testing, a composer script has been provided. To run the unit tests, from the root of the PHP
-project run:
-
-```shell script
+```sh
 composer tests
+# ou
+./vendor/bin/phpunit
 ```
 
-A Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias pu="composer tests"`), the same
-PHPUnit `composer tests` can be run:
+Vérifications optionnelles :
 
-```shell script
-pu.bat
+```sh
+composer check-cs   # Easy Coding Standard
+composer phpstan    # analyse statique
 ```
 
-### Tests with Coverage Report
+> `phpstan` signale encore deux erreurs préexistantes dans
+> `fixtures/texttest_fixture.php` (le fixture du kata), hors du code de la
+> solution.
 
-To run all test and generate a html coverage report run:
+## Architecture
 
-```shell script
-composer test-coverage
+```text
+GildedRose
+  └── ItemUpdaterFactory
+        └── ItemUpdater (interface)
+              └── BaseItemUpdater (gabarit d'une journée)
+                    ├── DegradingItemUpdater (normal : taux 1, conjured : taux 2)
+                    ├── AgedBrieUpdater
+                    ├── BackstagePassUpdater
+                    └── SulfurasUpdater (aucune évolution)
 ```
 
-The test-coverage report will be created in /builds, it is best viewed by opening /builds/**index.html** in your
-browser.
+- `src/GildedRose.php` — point d'entrée : parcourt l'inventaire et délègue.
+- `src/ItemUpdaterFactory.php` — choisit la règle selon le nom de l'item.
+- `src/BaseItemUpdater.php` — déroule une journée : qualité, `sellIn`, puis
+  second ajustement si l'item est périmé. Les bornes 0 et 50 y vivent une seule
+  fois.
+- `src/*Updater.php` — une règle métier par classe.
+- `src/Item.php` — **inchangé** : la classe `Item` et ses champs publics ne sont
+  pas modifiés, comme l'exige le kata.
 
-The [XDEbug](https://xdebug.org/download) extension is required for generating the coverage report.
+Ajouter un type d'item revient à écrire un `ItemUpdater` et à l'enregistrer
+dans la fabrique : le reste du code ne change pas.
 
-## Code Standard
+## Tests
 
-Easy Coding Standard (ECS) is configured for style and code standards, **PSR-12** is used. The current code is not upto
-standard!
+- `tests/GildedRoseTest.php` — 26 tests de caractérisation (normal, péremption,
+  bornes, Aged Brie, Sulfuras, seuils Backstage, Conjured, inventaire multiple,
+  entrées invalides).
+- `tests/GoldenMasterTest.php` — 3 690 scénarios sur 3 jours comparés à
+  `tests/resources/golden-master.txt`.
+- `tests/ApprovalTest.php` — snapshots d'approbation du kata d'origine.
 
-### Check Code
+Pour régénérer le golden master après un changement de comportement voulu :
 
-To check code, but not fix errors:
-
-```shell script
-composer check-cs
-``` 
-
-On Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias cc="composer check-cs"`), the same
-PHPUnit `composer check-cs` can be run:
-
-```shell script
-cc.bat
+```sh
+UPDATE_GOLDEN_MASTER=1 ./vendor/bin/phpunit --filter GoldenMasterTest
 ```
 
-### Fix Code
+## Fixture en ligne de commande
 
-ECS provides may code fixes, automatically, if advised to run --fix, the following script can be run:
-
-```shell script
-composer fix-cs
+```sh
+php fixtures/texttest_fixture.php 10
 ```
 
-On Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias fc="composer fix-cs"`), the same
-PHPUnit `composer fix-cs` can be run:
-
-```shell script
-fc.bat
-```
-
-## Static Analysis
-
-PHPStan is used to run static analysis checks:
-
-```shell script
-composer phpstan
-```
-
-On Windows a batch file has been created, like an alias on Linux/Mac (e.g. `alias ps="composer phpstan"`), the same
-PHPUnit `composer phpstan` can be run:
-
-```shell script
-ps.bat
-```
-
-**Happy coding**!
+Les règles métier complètes sont dans `GildedRoseRequirements.md` et
+`GildedRoseRequirements_fr.md`.

@@ -6,7 +6,9 @@ namespace Tests;
 
 use GildedRose\GildedRose;
 use GildedRose\Item;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use TypeError;
 
 /**
  * Characterization tests: they freeze the current behavior of
@@ -181,6 +183,35 @@ final class GildedRoseTest extends TestCase
         (new GildedRose([]))->updateQuality();
 
         $this->addToAssertionCount(1);
+    }
+
+    // --- Invalid input is reported, not hidden ---
+
+    public function testNullInventoryIsRejectedAtConstruction(): void
+    {
+        $this->expectException(TypeError::class);
+
+        /* @phpstan-ignore-next-line */
+        new GildedRose(null);
+    }
+
+    public function testNullItemIsRejected(): void
+    {
+        $items = [null];
+        /* @phpstan-ignore-next-line */
+        $app = new GildedRose($items);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $app->updateQuality();
+    }
+
+    public function testItemWithoutNameIsRejected(): void
+    {
+        $this->expectException(TypeError::class);
+
+        /* @phpstan-ignore-next-line */
+        new Item(null, 5, 10);
     }
 
     private function updateOnce(string $name, int $sellIn, int $quality): Item
