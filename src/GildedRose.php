@@ -31,57 +31,77 @@ final class GildedRose
     public function updateQuality(): void
     {
         foreach ($this->items as $item) {
-            if (! $this->isAgedBrie($item) && ! $this->isBackstagePasses($item)) {
-                if (! $this->isSulfuras($item)) {
-                    $this->decreaseQuality($item);
-                }
-            } else {
-                $this->increaseQuality($item);
-
-                if ($this->isBackstagePasses($item)) {
-                    if ($item->sellIn < self::BACKSTAGE_DOUBLE_INCREASE_THRESHOLD) {
-                        $this->increaseQuality($item);
-                    }
-
-                    if ($item->sellIn < self::BACKSTAGE_TRIPLE_INCREASE_THRESHOLD) {
-                        $this->increaseQuality($item);
-                    }
-                }
-            }
-
-            if (! $this->isSulfuras($item)) {
-                $item->sellIn--;
-            }
-
-            if ($this->isExpired($item)) {
-                if (! $this->isAgedBrie($item)) {
-                    if (! $this->isBackstagePasses($item)) {
-                        if (! $this->isSulfuras($item)) {
-                            $this->decreaseQuality($item);
-                        }
-                    } else {
-                        $item->quality = self::MIN_QUALITY;
-                    }
-                } else {
-                    $this->increaseQuality($item);
-                }
-            }
+            $this->updateItem($item);
         }
     }
 
-    private function isAgedBrie(Item $item): bool
+    private function updateItem(Item $item): void
     {
-        return $item->name === self::AGED_BRIE;
+        if ($this->isSulfuras($item)) {
+            return;
+        }
+
+        $this->updateQualityForTheDay($item);
+        $this->decreaseSellIn($item);
+
+        if ($this->isExpired($item)) {
+            $this->updateQualityOnceExpired($item);
+        }
+    }
+
+    private function updateQualityForTheDay(Item $item): void
+    {
+        switch ($item->name) {
+            case self::AGED_BRIE:
+                $this->increaseQuality($item);
+
+                break;
+            case self::BACKSTAGE_PASSES:
+                $this->increaseBackstagePassesQuality($item);
+
+                break;
+            default:
+                $this->decreaseQuality($item);
+        }
+    }
+
+    private function updateQualityOnceExpired(Item $item): void
+    {
+        switch ($item->name) {
+            case self::AGED_BRIE:
+                $this->increaseQuality($item);
+
+                break;
+            case self::BACKSTAGE_PASSES:
+                $item->quality = self::MIN_QUALITY;
+
+                break;
+            default:
+                $this->decreaseQuality($item);
+        }
+    }
+
+    private function increaseBackstagePassesQuality(Item $item): void
+    {
+        $this->increaseQuality($item);
+
+        if ($item->sellIn < self::BACKSTAGE_DOUBLE_INCREASE_THRESHOLD) {
+            $this->increaseQuality($item);
+        }
+
+        if ($item->sellIn < self::BACKSTAGE_TRIPLE_INCREASE_THRESHOLD) {
+            $this->increaseQuality($item);
+        }
+    }
+
+    private function decreaseSellIn(Item $item): void
+    {
+        $item->sellIn--;
     }
 
     private function isSulfuras(Item $item): bool
     {
         return $item->name === self::SULFURAS;
-    }
-
-    private function isBackstagePasses(Item $item): bool
-    {
-        return $item->name === self::BACKSTAGE_PASSES;
     }
 
     private function isExpired(Item $item): bool
